@@ -19,7 +19,8 @@ namespace SwastikCodes\Docs;
  *   request  found by the framework reader: ['path' => [name => info], 'query' => ..., 'header' => ...,
  *            'body' => schema, 'bodyType' => ..., 'multipart' => bool]; info = ['schema', 'required', 'description', 'example']
  *   response a schema found for the 200 response (a typed return value)
- *   auth     'bearer' | 'basic' | 'apiKey:header:X-Key', found in front of the route
+ *   auth     'bearer' | 'basic' | 'apiKey:header:X-Key', found in front of the route; 'none': public
+ *   statuses the statuses the handler's code answers (201, 404, 422 ...)
  */
 final class SpecBuilder
 {
@@ -250,6 +251,46 @@ final class SpecBuilder
         return $out;
     }
 
+    private const STATUS_TEXT = [
+        200 => 'Successful response', 201 => 'Created', 202 => 'Accepted', 204 => 'No content', 301 => 'Moved permanently', 302 => 'Found',
+        304 => 'Not modified', 400 => 'Bad request', 401 => 'Unauthorized', 402 => 'Payment required', 403 => 'Forbidden', 404 => 'Not found',
+        405 => 'Method not allowed', 409 => 'Conflict', 410 => 'Gone', 413 => 'Payload too large', 415 => 'Unsupported media type',
+        422 => 'Validation failed', 429 => 'Too many requests', 500 => 'Server error', 501 => 'Not implemented', 502 => 'Bad gateway', 503 => 'Service unavailable',
+    ];
+
+    /**
+     * The responses of a route nothing describes: the 2xx statuses its code answers
+     * (200 when none), the typed return value on the first, and the error statuses.
+     *
+     * @param list<int> $statuses
+     */
+    private static function defaultResponses(mixed $schema, array $statuses): \stdClass
+    {
+        $statuses = array_values(array_unique(array_filter(array_map('intval', $statuses), static fn ($c) => $c >= 100 && $c <= 599)));
+        $ok = array_values(array_filter($statuses, static fn ($c) => $c >= 200 && $c < 300));
+        if (!$ok) {
+            $ok = [200];
+        }
+        sort($ok);
+        $out = new \stdClass();
+        $placed = false;
+        foreach ($ok as $c) {
+            $x = (object) ['description' => self::STATUS_TEXT[$c] ?? ($c === 200 ? 'Successful response' : 'Response')];
+            if (!$placed && $c !== 204 && $schema instanceof \stdClass) {
+                $x->content = (object) ['application/json' => (object) ['schema' => $schema]];
+                $placed = true;
+            }
+            $out->{(string) $c} = $x;
+        }
+        $errors = array_filter($statuses, static fn ($c) => $c >= 300);
+        sort($errors);
+        foreach ($errors as $c) {
+            $out->{(string) $c} = (object) ['description' => self::STATUS_TEXT[$c] ?? 'Response'];
+        }
+
+        return $out;
+    }
+
     /**
      * @param iterable<array<string, mixed>> $routes
      * @param array<string, mixed> $options auth, title, version, description, info, base_path, operations, hint
@@ -369,11 +410,7 @@ final class SpecBuilder
                     $op->responses->{(string) $code} = self::responseOf($v, $types);
                 }
             } elseif (!isset($op->responses) || !get_object_vars($op->responses)) {
-                $ok = (object) ['description' => 'Successful response'];
-                if (($r['response'] ?? null) instanceof \stdClass) {
-                    $ok->content = (object) ['application/json' => (object) ['schema' => $r['response']]];
-                }
-                $op->responses = (object) ['200' => $ok];
+                $op->responses = self::defaultResponses($r['response'] ?? null, is_array($r['statuses'] ?? null) ? $r['statuses'] : []);
             }
             if (array_key_exists('auth', $meta)) {
                 $sec = self::securityOf($meta['auth'], $schemes);

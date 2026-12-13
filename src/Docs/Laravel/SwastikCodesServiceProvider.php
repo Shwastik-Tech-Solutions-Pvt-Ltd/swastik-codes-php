@@ -32,7 +32,8 @@ final class SwastikCodesServiceProvider extends ServiceProvider
                 if ($l5 !== null) {
                     $options['spec_file'] = $l5;
                 } else {
-                    $options['routes'] = static fn (): array => RouteReader::routes($app['router'], $app);
+                    $flags = Docs::flags($options);
+                    $options['routes'] = static fn (): array => RouteReader::routes($app['router'], $app, $flags);
                     $options['hint'] = 'No routes were found yet. Add routes to routes/web.php or routes/api.php, or set `spec_file` in config/swastik-codes.php.';
                 }
             }

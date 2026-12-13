@@ -129,12 +129,60 @@ by route in the `operations` option: `'POST /products' => ['body' => ProductInpu
 Read without help: the handler's name as the summary (`listProducts` → "List
 products"; Laravel's `index`/`show`/`store`/`update`/`destroy` → "List products",
 "Get product", ...), the first path segment as the tag, path parameters and their
-`int` types, Laravel FormRequest rules, Symfony DTOs, the class a method returns
-(or `@return list<Product>`), and `auth` / `auth.basic` / `#[IsGranted]` sign-in.
-Not read: `$request->validate([...])` inside a method body (use a FormRequest or `#[Doc]`).
+`int` types, Laravel FormRequest rules, Symfony DTOs, and the class a method returns
+(or `@return list<Product>`). The rest is in the next two sections.
+
+## What each request takes
+
+Declared fields first, then what the handler's code says (read from the file PHP
+loaded it from, comments left out, nothing executed; `'infer_request' => false` turns
+the reading off):
+
+- **Laravel**: FormRequest `rules()`; inline `$request->validate([...])` and
+  `Validator::make($request->all(), [...])` (string and array rules, `Rule::in()`,
+  `new Enum(...)`, `File::image()`, `Password::min()`; closures are skipped); `$request->input('q')`,
+  `->query()`, `->integer('page', 1)` (type and default), `->file('photo')`,
+  `->header('X-Tenant-Id')`, `->has()`; `if (!$name) abort(400)` makes a field required.
+  Rules `file`, `image`, `mimes` give `multipart/form-data` with binary fields.
+- **Symfony**: `#[MapRequestPayload]` and `#[MapQueryString]` DTOs with their Validator
+  constraints, `#[MapQueryParameter]`, `#[MapUploadedFile]`, `UploadedFile` arguments;
+  `$request->query->getInt('limit', 20)`, `->getPayload()->get()`, `->headers->get()`, `->files->get()`.
+- **Slim, PSR-15, plain**: `getQueryParams()['q']`, `getParsedBody()['name']`,
+  `getUploadedFiles()['photo']`, `getHeaderLine('X-Tenant-Id')`, `$_GET`, `$_POST`, `$_FILES`.
+
+Responses: the returned class, Eloquent models and `JsonResource` (`toArray()` fields typed from
+`$casts`, `@property` docblocks and `(int)` casts; `ProductResource::collection()` wrapped in `data`),
+and the statuses the code answers (`response()->json(..., 201)`, `abort(404)`, `findOrFail`,
+`withStatus(201)`, `Response::HTTP_CREATED`; 422 after validation).
+
+## Sign-in
+
+Detected per route and added to the document as `security`: nothing here changes how
+your app answers. `'detect_auth' => false` turns it off; a list adds your own names or
+`/regex/` patterns (`'detect_auth' => ['mustBeStaff', '/^Check/']`).
+
+- **Laravel**: `auth`, `auth:sanctum`, `auth:api` (Passport), `can:`, `abilities`, `scopes`,
+  `jwt.auth`, `verified` → bearer; `auth.basic` → HTTP Basic. Aliases and middleware groups
+  are resolved, `withoutMiddleware()` is honoured, `guest` keeps a route public. A middleware
+  class named like sign-in (`RequireAuth`, `VerifyToken`...) or whose `handle()` reads the
+  Authorization header, an `X-...-Key` header or aborts with 401/403 counts too.
+- **Symfony**: `#[IsGranted]` (`PUBLIC_ACCESS` keeps it public), `access_control` rules, and
+  the firewall in front of the route (`http_basic` → Basic, `access_token`/`jwt` → bearer, a
+  custom authenticator reading an `X-...-Key` header → that API key, `security: false` → public).
+- **Slim, PSR-15**: middleware on the app, a group or the route (class, object, closure
+  or function), by name or by what its code reads.
+- **Plain**: a `middleware` entry per route, or the handler's own code.
+
+A key header gives an API key with that header, Basic gives HTTP Basic, the rest a bearer
+token. Login, register and token routes stay public. `auth` (every route) turns detection off.
+
+Limits: detection reads names and source text, so a guard hidden behind a name that says
+nothing and code that reads no header is not found (add its name to `detect_auth`, or use
+`#[Doc(auth: ...)]`). Only files PHP loaded from disk are read, up to 1 MB each.
+Requests read through helper methods or services are not followed.
 
 Other options: `title`, `version`, `description`, `auth` (every route: `bearer`,
-`basic`, `apiKey:header:X-Api-Key`), `csp` (false: no Content-Security-Policy header),
+`basic`, `apiKey:header:X-Api-Key`), `detect_auth`, `infer_request`, `csp` (false: no Content-Security-Policy header),
 `config` (a path, an array, or false).
 
 ## Develop

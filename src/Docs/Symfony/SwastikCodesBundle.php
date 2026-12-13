@@ -39,7 +39,9 @@ final class SwastikCodesBundle extends AbstractBundle
                 ->scalarNode('title')->defaultNull()->end()
                 ->scalarNode('version')->defaultNull()->end()
                 ->scalarNode('description')->defaultNull()->end()
-                ->scalarNode('auth')->defaultNull()->info("sign-in for every route: bearer, basic or apiKey:header:X-Api-Key")->end()
+                ->scalarNode('auth')->defaultNull()->info("sign-in for every route: bearer, basic or apiKey:header:X-Api-Key (turns detection off)")->end()
+                ->variableNode('detect_auth')->defaultTrue()->info('find sign-in per route (#[IsGranted], access_control, the firewall): true, false, or a list of extra authenticator / class names')->end()
+                ->booleanNode('infer_request')->defaultTrue()->info("read each controller's code for the fields it reads and the statuses it answers")->end()
                 ->booleanNode('use_nelmio')->defaultTrue()->info('use the NelmioApiDocBundle document when the bundle is installed')->end()
                 ->variableNode('operations')->defaultValue([])->info('"METHOD /path" => summary, description, tag, hidden, body, responses, auth')->end()
                 ->booleanNode('csp')->defaultTrue()->end()
@@ -60,6 +62,8 @@ final class SwastikCodesBundle extends AbstractBundle
                     param('kernel.project_dir'),
                     service('nelmio_api_doc.generator_locator')->nullOnInvalid(),
                     service('logger')->nullOnInvalid(),
+                    service('security.access_map')->nullOnInvalid(),
+                    service('security.firewall.map')->nullOnInvalid(),
                 ])
                 ->tag('kernel.event_subscriber');
     }

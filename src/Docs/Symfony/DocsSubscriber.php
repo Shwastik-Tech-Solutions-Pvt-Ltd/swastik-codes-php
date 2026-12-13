@@ -31,6 +31,8 @@ final class DocsSubscriber implements EventSubscriberInterface
         private string $projectDir,
         private ?ContainerInterface $nelmio = null,
         private ?LoggerInterface $logger = null,
+        private ?object $accessMap = null,
+        private ?object $firewallMap = null,
     ) {
     }
 
@@ -63,6 +65,8 @@ final class DocsSubscriber implements EventSubscriberInterface
             'auth' => $c['auth'] ?? null,
             'operations' => $c['operations'] ?? [],
             'csp' => $c['csp'] ?? true,
+            'detect_auth' => $c['detect_auth'] ?? true,
+            'infer_request' => $c['infer_request'] ?? true,
         ], static fn ($v) => $v !== null && $v !== []);
         $options['base_path'] = $this->projectDir;
         if (!isset($options['spec_file']) && empty($options['scan'])) {
@@ -71,7 +75,10 @@ final class DocsSubscriber implements EventSubscriberInterface
                 $options['spec'] = static fn () => $nelmio->get('default')->generate();
             } else {
                 $router = $this->router;
-                $options['routes'] = static fn (): array => RouteReader::routes($router);
+                $flags = Docs::flags($options);
+                $accessMap = $this->accessMap;
+                $firewallMap = $this->firewallMap;
+                $options['routes'] = static fn (): array => RouteReader::routes($router, $flags, $accessMap, $firewallMap);
                 $options['hint'] = 'No routes were found yet. Add controllers with #[Route] attributes, or set `swastik_codes.spec_file`.';
             }
         }

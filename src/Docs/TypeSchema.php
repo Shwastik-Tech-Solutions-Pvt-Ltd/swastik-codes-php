@@ -123,6 +123,12 @@ final class TypeSchema
         return $out;
     }
 
+    /** A short class name as written in $context's file (its namespace and `use` lines) → the full name. */
+    public static function resolveClass(string $name, ?string $context): string
+    {
+        return (new self())->resolve($name, $context);
+    }
+
     /** A class name in a docblock, resolved against the declaring class's namespace and `use` lines. */
     private function resolve(string $name, ?string $context): string
     {
@@ -209,7 +215,8 @@ final class TypeSchema
 
             return (object) ['type' => 'string', 'enum' => array_map(static fn ($c) => $c->name, $cases)];
         }
-        if (!self::isModel($class)) {
+        $eloquent = Laravel\Eloquent::handles($class);
+        if (!$eloquent && !self::isModel($class)) {
             return new \stdClass();
         }
         $short = substr($class, (int) strrpos('\\' . $class, '\\'));
@@ -220,7 +227,7 @@ final class TypeSchema
         if (!isset($this->defs[$key])) {
             $this->names[$key] = $class;
             $this->defs[$key] = new \stdClass(); // placeholder: recursive types
-            $this->defs[$key] = $this->objectSchema($class);
+            $this->defs[$key] = $eloquent ? Laravel\Eloquent::schema($class, $this) : $this->objectSchema($class);
         }
 
         return (object) ['$ref' => '#/components/schemas/' . $key];

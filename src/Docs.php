@@ -64,7 +64,11 @@ final class Docs
      *                Default: swastik-codes.json in base_path when it is there.
      *   base_path    your project directory (default: the working directory)
      *   title, version, description  info for a document built from your routes
-     *   auth         sign-in for every route: 'bearer', 'basic' or 'apiKey:header:X-Api-Key'
+     *   auth         sign-in for every route: 'bearer', 'basic' or 'apiKey:header:X-Api-Key' (turns detection off)
+     *   detect_auth  find sign-in per route (middleware names and code, access_control, #[IsGranted]):
+     *                true (default), false, or a list of extra middleware names / class names / '/regex/'
+     *   infer_request read each handler's code for the fields it reads, inline `$request->validate([...])`
+     *                rules and the statuses it answers: true (default) or false
      *   operations   ['POST /products' => ['summary' => ..., 'body' => Product::class, 'hidden' => true, ...]]
      *   csp          false to leave out the Content-Security-Policy header
      */
@@ -197,8 +201,9 @@ final class Docs
             }
             $readAt = $now;
             $list = [];
+            $flags = self::flags($this->options);
             foreach (is_callable($routes) ? $routes() : ($routes ?? []) as $r) {
-                $r = self::routeOf($r);
+                $r = self::routeOf($r, $flags);
                 if ($r !== null && !$this->isOwn($r['path'])) {
                     $list[] = $r;
                 }
@@ -216,8 +221,31 @@ final class Docs
         };
     }
 
+    /**
+     * The detection switches from the options: ['infer' => bool, 'detect' => true|false|list].
+     * `detect_auth` / `detectAuth`, `infer_request` / `inferRequest`; `auth` for every route turns detection off.
+     *
+     * @param array<string, mixed> $o
+     * @return array{infer: bool, detect: mixed}
+     */
+    public static function flags(array $o): array
+    {
+        $detect = $o['detect_auth'] ?? $o['detectAuth'] ?? true;
+        if (is_string($detect) && !in_array(strtolower($detect), ['1', 'true', 'on', 'yes', '0', 'false', 'off', 'no', ''], true)) {
+            $detect = [$detect];
+        } elseif (is_string($detect)) {
+            $detect = in_array(strtolower($detect), ['1', 'true', 'on', 'yes'], true);
+        }
+        if (isset($o['auth']) && is_string($o['auth']) && $o['auth'] !== '' && $o['auth'] !== 'none') {
+            $detect = false;
+        }
+        $infer = $o['infer_request'] ?? $o['inferRequest'] ?? true;
+
+        return ['infer' => !in_array($infer, [false, 0, '0', 'false', 'off', 'no'], true), 'detect' => $detect];
+    }
+
     /** ['GET', '/x', 'name'] or ['method' => .., 'path' => .., 'handler' => callable] → a builder route. */
-    private static function routeOf(mixed $r): ?array
+    private static function routeOf(mixed $r, array $flags = ['infer' => true, 'detect' => true]): ?array
     {
         if (!is_array($r)) {
             return null;
@@ -230,8 +258,19 @@ final class Docs
         if (!is_string($r['path'] ?? null)) {
             return null;
         }
+        // 'middleware' => [...]: what runs in front of the route (Slim, PSR-15, plain), for sign-in detection
+        if (isset($r['middleware']) && empty($r['auth']) && Docs\Auth::enabled($flags['detect']) && !Docs\Auth::isSignInPath((string) $r['path'])) {
+            foreach (is_array($r['middleware']) && !is_callable($r['middleware']) ? $r['middleware'] : [$r['middleware']] as $mw) {
+                $a = Docs\Auth::ofMiddleware($mw, $flags['detect']);
+                if ($a !== null) {
+                    $r['auth'] = $a;
+                    break;
+                }
+            }
+        }
+        unset($r['middleware']);
         if (isset($r['handler']) && $r['handler'] !== null) {
-            $found = Docs\Handler::describe($r['handler'], strtolower((string) ($r['method'] ?? 'GET')), (string) $r['path']);
+            $found = Docs\Handler::describe($r['handler'], strtolower((string) ($r['method'] ?? 'GET')), (string) $r['path'], null, $flags);
             $r = array_filter($r, static fn ($v) => $v !== null) + $found;
             if ($found['meta'] ?? null) {
                 $r['meta'] = array_merge($found['meta'], $r['meta'] ?? []);
