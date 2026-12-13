@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://swastik.codes/schemas/docs-config.json",
+  "title": "Swastik Codes docs configuration",
+  "description": "Edits the documentation and collection pages that @swastik-codes/docs (npm) and swastik-codes (pip) serve. Everything is optional; your OpenAPI document supplies the rest. The Swastik Codes logo and the Run in Swastik Codes button are part of the pages and have no setting.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "title": { "type": "string", "description": "Name of the API (replaces info.title)." },
+    "version": { "type": "string", "description": "Version shown next to the title (replaces info.version)." },
+    "description": { "type": "string", "description": "Introduction, in Markdown (replaces info.description)." },
+    "servers": {
+      "type": "array",
+      "description": "Base URLs readers can pick from. The first is the default.",
+      "items": {
+        "type": "object",
+        "required": ["url"],
+        "additionalProperties": false,
+        "properties": {
+          "url": { "type": "string", "description": "Absolute (https://api.example.com/v1) or relative to the page (/v1)." },
+          "description": { "type": "string", "description": "Label, e.g. Production or Sandbox." }
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{3,8}$", "description": "Accent colour, e.g. #0d9488." },
+        "mode": { "enum": ["system", "light", "dark"], "description": "Default theme. Readers can still switch." },
+        "palette": { "enum": ["ocean", "grape", "forest", "sunset", "rose", "graphite", "midnight", "paper", "solar"], "description": "Colour theme, each with a light and a dark version. Replaces accent." }
+      }
+    },
+    "tags": {
+      "type": "object",
+      "description": "Per tag (folder): a display name and a Markdown description. Keyed by the tag name in your spec.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "groups": {
+      "type": "array",
+      "description": "Sections that hold tags, in order (like x-tagGroups). Tags not listed go to a last section.",
+      "items": {
+        "type": "object",
+        "required": ["name", "tags"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "operations": {
+      "type": "object",
+      "description": "Per request, keyed by \"METHOD /path\" (e.g. \"POST /v1/auth/token\") or by operationId.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "summary": { "type": "string", "description": "Name shown in the sidebar and as the heading." },
+          "description": { "type": "string", "description": "Markdown." },
+          "tags": { "type": "array", "items": { "type": "string" }, "description": "Move the request to other folders (the first one is used)." },
+          "deprecated": { "type": "boolean" },
+          "hidden": { "type": "boolean", "description": "Leave the request out of both pages and openapi.json." }
+        }
+      }
+    },
+    "hide": {
+      "type": "array",
+      "description": "Requests to leave out. Each entry is a path or \"METHOD path\"; * matches any characters (e.g. \"/internal/*\", \"DELETE /admin/*\").",
+      "items": { "type": "string" }
+    },
+    "pages": {
+      "type": "array",
+      "description": "Extra Markdown pages listed under Introduction.",
+      "items": {
+        "type": "object",
+        "required": ["title", "body"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string" },
+          "body": { "type": "string", "description": "Markdown." }
+        }
+      }
+    },
+    "links": {
+      "type": "array",
+      "description": "Links listed on the introduction (support, status page, terms).",
+      "items": {
+        "type": "object",
+        "required": ["label", "url"],
+        "additionalProperties": false,
+        "properties": {
+          "label": { "type": "string" },
+          "url": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "description": "Code sample languages, in order. Default: curl, javascript, python, go.",
+      "items": { "enum": ["curl", "javascript", "python", "go", "php"] }
+    }
+  }
+}

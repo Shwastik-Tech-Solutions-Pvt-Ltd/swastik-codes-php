@@ -1,0 +1,22 @@
+{
+    "name": "example/store-symfony",
+    "description": "Example Store on Symfony with Swastik Codes Docs",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "symfony/framework-bundle": "^6.4 || ^7.4 || ^8.0",
+        "symfony/serializer": "^6.4 || ^7.4 || ^8.0",
+        "symfony/property-access": "^6.4 || ^7.4 || ^8.0",
+        "symfony/validator": "^6.4 || ^7.4 || ^8.0",
+        "symfony/yaml": "^6.4 || ^7.4 || ^8.0",
+        "swastik-codes/docs": "*"
+    },
+    "repositories": [
+        { "type": "path", "url": "../.." }
+    ],
+    "autoload": {
+        "psr-4": { "App\\": "src/" }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

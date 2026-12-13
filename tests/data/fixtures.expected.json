@@ -1,0 +1,215 @@
+{
+  "spec": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "New title",
+      "version": "9",
+      "description": "# Hi"
+    },
+    "tags": [
+      {
+        "name": "a",
+        "description": "First",
+        "x-displayName": "Alpha"
+      },
+      {
+        "name": "new",
+        "x-displayName": "New tag"
+      }
+    ],
+    "x-swc": {
+      "accent": "#7c3aed",
+      "theme": "dark",
+      "pages": [
+        {
+          "title": "P",
+          "body": "b"
+        }
+      ],
+      "links": [
+        {
+          "label": "S",
+          "url": "https://x.example"
+        }
+      ],
+      "languages": [
+        "python",
+        "curl"
+      ]
+    },
+    "paths": {
+      "/a/{id}": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "get": {
+          "tags": [
+            "a"
+          ],
+          "operationId": "getA",
+          "summary": "Read A",
+          "responses": {
+            "200": {
+              "description": "ok"
+            }
+          },
+          "description": "md",
+          "deprecated": true
+        }
+      },
+      "/admin/users": {
+        "get": {
+          "summary": "List",
+          "responses": {
+            "200": {
+              "description": "ok"
+            }
+          }
+        }
+      },
+      "/b": {
+        "post": {
+          "operationId": "makeB",
+          "responses": {
+            "200": {
+              "description": "ok"
+            }
+          },
+          "tags": [
+            "new"
+          ]
+        }
+      }
+    },
+    "servers": [
+      {
+        "url": "https://api.example.com/v1",
+        "description": "Prod"
+      },
+      {
+        "url": "/local"
+      }
+    ],
+    "x-tagGroups": [
+      {
+        "name": "Start",
+        "tags": [
+          "a"
+        ]
+      }
+    ]
+  },
+  "swagger2": {
+    "swagger": "2.0",
+    "info": {
+      "title": "S",
+      "version": "1"
+    },
+    "host": "new.example.com",
+    "basePath": "/v2",
+    "paths": {},
+    "servers": [
+      {
+        "url": "https://new.example.com/v2/"
+      }
+    ],
+    "schemes": [
+      "https"
+    ]
+  },
+  "empty": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "T",
+      "version": "1",
+      "description": "d"
+    },
+    "tags": [
+      {
+        "name": "a",
+        "description": "A"
+      }
+    ],
+    "paths": {
+      "/a/{id}": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "get": {
+          "tags": [
+            "a"
+          ],
+          "operationId": "getA",
+          "summary": "Get A",
+          "responses": {
+            "200": {
+              "description": "ok"
+            }
+          }
+        },
+        "delete": {
+          "tags": [
+            "a"
+          ],
+          "summary": "Delete A",
+          "responses": {
+            "204": {
+              "description": "gone"
+            }
+          }
+        }
+      },
+      "/internal/x": {
+        "get": {
+          "responses": {
+            "200": {
+              "description": "ok"
+            }
+          }
+        }
+      },
+      "/admin/users": {
+        "get": {
+          "summary": "List",
+          "responses": {
+            "200": {
+              "description": "ok"
+            }
+          }
+        },
+        "delete": {
+          "summary": "Wipe",
+          "responses": {
+            "200": {
+              "description": "ok"
+            }
+          }
+        }
+      },
+      "/b": {
+        "post": {
+          "operationId": "makeB",
+          "responses": {
+            "200": {
+              "description": "ok"
+            }
+          }
+        }
+      }
+    }
+  }
+}

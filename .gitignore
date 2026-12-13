@@ -1,0 +1,7 @@
+/vendor/
+/composer.lock
+/.phpunit.cache/
+/examples/*/vendor/
+/examples/*/composer.lock
+/examples/*/var/
+/examples/laravel/.env

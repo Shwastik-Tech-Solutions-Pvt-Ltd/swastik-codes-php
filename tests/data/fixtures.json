@@ -1,0 +1,41 @@
+{
+  "spec": {
+    "openapi": "3.1.0",
+    "info": { "title": "T", "version": "1", "description": "d" },
+    "tags": [{ "name": "a", "description": "A" }],
+    "x-swc": { "accent": "#000" },
+    "paths": {
+      "/a/{id}": {
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "get": { "tags": ["a"], "operationId": "getA", "summary": "Get A", "responses": { "200": { "description": "ok" } } },
+        "delete": { "tags": ["a"], "summary": "Delete A", "responses": { "204": { "description": "gone" } } }
+      },
+      "/internal/x": { "get": { "responses": { "200": { "description": "ok" } } } },
+      "/admin/users": {
+        "get": { "summary": "List", "responses": { "200": { "description": "ok" } } },
+        "delete": { "summary": "Wipe", "responses": { "200": { "description": "ok" } } }
+      },
+      "/b": { "post": { "operationId": "makeB", "responses": { "200": { "description": "ok" } } } }
+    }
+  },
+  "swagger2": { "swagger": "2.0", "info": { "title": "S", "version": "1" }, "host": "old.example.com", "basePath": "/v0", "paths": {} },
+  "config": {
+    "title": "New title",
+    "version": "9",
+    "description": "# Hi",
+    "servers": [{ "url": "https://api.example.com/v1", "description": "Prod" }, { "url": "/local" }, { "nope": 1 }],
+    "theme": { "accent": "#7c3aed", "mode": "dark" },
+    "tags": { "a": { "name": "Alpha", "description": "First" }, "new": { "name": "New tag" } },
+    "groups": [{ "name": "Start", "tags": ["a"] }, { "tags": ["x"] }],
+    "operations": {
+      "GET /a/{id}": { "summary": "Read A", "description": "md", "deprecated": true },
+      "makeB": { "tags": ["new"] },
+      "DELETE /a/{id}": { "hidden": true }
+    },
+    "hide": ["/internal/*", "DELETE /admin/*"],
+    "pages": [{ "title": "P", "body": "b" }, { "body": "no title" }],
+    "links": [{ "label": "S", "url": "https://x.example" }, { "label": "bad", "url": "javascript:alert(1)" }],
+    "languages": ["python", "cobol", "curl"],
+    "logo": "x.png"
+  }
+}
